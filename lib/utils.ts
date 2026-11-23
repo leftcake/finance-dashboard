@@ -201,7 +201,7 @@ export const prepareBreakdownDataAllCategories = (monthTxs: Transaction[]): Brea
     { name: '饮食 Dining', value: food, color: '#EC4899' },
     { name: '交通 Transport', value: transport, color: '#E8886A' },
     { name: '房租 Rental fee', value: rental, color: '#9CA3AF' },
-    { name: '其他 Other', value: otherExpense, color: '#D97B5C' },
+    { name: '其他 Other', value: otherExpense, color: '#E8C547' },
     { name: '储蓄 Savings', value: savings, color: '#85B7EB' },
     { name: '投资 Investment', value: investment, color: '#7C3AED' },
   ].filter((item) => item.value > 0);
