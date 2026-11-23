@@ -8,6 +8,7 @@ import Charts from '@/components/Charts';
 import TopToast from '@/components/TopToast';
 import TransactionList from '@/components/TransactionList';
 import Goals from '@/components/Goals';
+import ShortcutSetup from '@/components/ShortcutSetup';
 import { Transaction, Goal, type TransactionSaveInput } from '@/lib/types';
 import { logoutSession } from '@/lib/auth';
 import {
@@ -262,6 +263,7 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
       </div>
 
       <TransactionForm goals={goals} onAdd={handleAddTransaction} />
+      <ShortcutSetup />
       <Metrics {...metrics} accumulatedBalance={accumulatedBalance} />
 
       <div className="card mb-6">

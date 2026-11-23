@@ -15,6 +15,7 @@ model User {
   name          String?
   emailVerified DateTime?
   image         String?
+  shortcutToken String?   @unique
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   
