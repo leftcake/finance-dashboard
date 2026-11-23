@@ -161,3 +161,19 @@ export const deleteGoal = async (id: string): Promise<boolean> => {
     return false
   }
 }
+
+export const deleteTransactions = async (ids: string[]): Promise<boolean> => {
+  if (ids.length === 0) return true
+  try {
+    const response = await fetch('/api/transactions', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+      ...fetchOpts,
+    })
+    return response.ok
+  } catch (error) {
+    console.error('Error deleting transactions:', error)
+    return false
+  }
+}

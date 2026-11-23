@@ -90,6 +90,19 @@ export const calculateMetrics = (transactions: Transaction[]) => {
 
 export type MonthMetrics = ReturnType<typeof calculateMetrics>;
 
+/** 所选月份之前累计留下的钱，不包含所选月份本身。 */
+export const calculateAccumulatedBalance = (
+  transactions: Transaction[],
+  beforeMonth: string
+): number => {
+  if (!beforeMonth) return 0;
+
+  const previousTransactions = transactions.filter(
+    (transaction) => transaction.date.slice(0, 7) < beforeMonth
+  );
+  return calculateMetrics(previousTransactions).balance;
+};
+
 /** 与 calculateMetrics 一致的月度四桶（概览图用） */
 const sumMonthlyBuckets = (txs: Transaction[]) => {
   const inv = (t: Transaction) => !!t.isInvestment;

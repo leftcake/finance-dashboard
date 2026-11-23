@@ -15,6 +15,7 @@ import {
   addTransaction,
   updateTransaction,
   deleteTransaction,
+  deleteTransactions,
   loadGoals,
   addGoal,
   deleteGoal,
@@ -23,6 +24,7 @@ import {
   getAvailableMonths,
   filterByMonth,
   calculateMetrics,
+  calculateAccumulatedBalance,
   prepareMonthlyChartData,
   prepareMonthlyInvestmentChartData,
   prepareBreakdownData,
@@ -85,6 +87,7 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
 
   const filteredTransactions = filterByMonth(transactions, selectedMonth);
   const metrics = calculateMetrics(filteredTransactions);
+  const accumulatedBalance = calculateAccumulatedBalance(transactions, selectedMonth);
   const chartMonths = availableMonths.slice(0, 6).reverse();
   const monthlyDataAll = prepareMonthlyChartData(transactions, chartMonths);
   const monthlyDataInvestment = prepareMonthlyInvestmentChartData(transactions, chartMonths);
@@ -161,6 +164,33 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
     }
   };
 
+  const handleDeleteTransactions = async (ids: string[]): Promise<boolean> => {
+    const success = await deleteTransactions(ids);
+    if (!success) {
+      alert('删除失败，请稍后重试。');
+      return false;
+    }
+    setTransactions((current) => {
+      const next = current.filter((transaction) => !ids.includes(transaction.id));
+      setAvailableMonths(getAvailableMonths(next));
+      return next;
+    });
+    setGoals(await loadGoals());
+    return true;
+  };
+
+  const handleDeleteCurrentMonth = async () => {
+    if (!selectedMonth || filteredTransactions.length === 0) return;
+    const monthLabel = new Date(`${selectedMonth}-01`).toLocaleDateString('zh-SG', {
+      month: 'long',
+      year: 'numeric',
+    });
+    if (!confirm(`确定要删除 ${monthLabel} 的全部 ${filteredTransactions.length} 条记账吗？此操作无法撤销。`)) {
+      return;
+    }
+    await handleDeleteTransactions(filteredTransactions.map((transaction) => transaction.id));
+  };
+
   const handleAddGoal = async (name: string, target: number) => {
     const newGoal = await addGoal(name, target);
     if (newGoal) {
@@ -215,6 +245,14 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
           </div>
           <button
             type="button"
+            onClick={handleDeleteCurrentMonth}
+            disabled={filteredTransactions.length === 0}
+            className="h-9 w-full rounded-md border border-red-200 bg-[var(--bg-secondary)] px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            删除本月记账
+          </button>
+          <button
+            type="button"
             onClick={handleLogout}
             className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-1.5 text-sm text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-tertiary)] sm:w-auto"
           >
@@ -224,7 +262,7 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
       </div>
 
       <TransactionForm goals={goals} onAdd={handleAddTransaction} />
-      <Metrics {...metrics} />
+      <Metrics {...metrics} accumulatedBalance={accumulatedBalance} />
 
       <div className="card mb-6">
         <div className="mb-3 text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
@@ -234,6 +272,7 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
           transactions={filteredTransactions}
           goals={goals}
           onDelete={handleDeleteTransaction}
+          onDeleteMany={handleDeleteTransactions}
           onUpdate={handleUpdateTransaction}
         />
       </div>

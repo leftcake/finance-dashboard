@@ -154,6 +154,18 @@ export async function DELETE(request: Request) {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
 
+    const body = await request.json().catch(() => ({}))
+    const ids = Array.isArray(body?.ids)
+      ? body.ids.filter((value: unknown): value is string => typeof value === 'string')
+      : []
+
+    if (ids.length > 0) {
+      const result = await prisma.transaction.deleteMany({
+        where: { userId, id: { in: ids } },
+      })
+      return NextResponse.json({ success: true, count: result.count })
+    }
+
     if (!id) {
       return NextResponse.json({ error: 'Transaction ID required' }, { status: 400 })
     }

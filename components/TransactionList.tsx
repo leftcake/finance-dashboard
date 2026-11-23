@@ -8,6 +8,7 @@ interface TransactionListProps {
   transactions: Transaction[];
   goals: Goal[];
   onDelete: (id: string) => void;
+  onDeleteMany: (ids: string[]) => Promise<boolean>;
   onUpdate: (id: string, data: TransactionSaveInput) => Promise<boolean>;
 }
 
@@ -26,12 +27,15 @@ export default function TransactionList({
   transactions,
   goals,
   onDelete,
+  onDeleteMany,
   onUpdate,
 }: TransactionListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<TransactionSaveInput | null>(null);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deletingSelected, setDeletingSelected] = useState(false);
 
   const sorted = sortTransactionsByRecordedAt(transactions);
   const visibleTransactions = expanded ? sorted : sorted.slice(0, 10);
@@ -69,6 +73,31 @@ export default function TransactionList({
     }
   };
 
+  const toggleSelected = (id: string) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelectedIds((current) =>
+      current.size === sorted.length ? new Set() : new Set(sorted.map((tx) => tx.id))
+    );
+  };
+
+  const deleteSelected = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    if (!confirm(`确定要删除选中的 ${ids.length} 条记账吗？此操作无法撤销。`)) return;
+    setDeletingSelected(true);
+    const ok = await onDeleteMany(ids);
+    setDeletingSelected(false);
+    if (ok) setSelectedIds(new Set());
+  };
+
   if (transactions.length === 0) {
     return (
       <div className="py-5 text-center text-sm text-[var(--text-secondary)]">
@@ -79,10 +108,38 @@ export default function TransactionList({
 
   return (
     <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--bg-secondary)] px-3 py-2">
+        <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+          <input
+            type="checkbox"
+            checked={sorted.length > 0 && selectedIds.size === sorted.length}
+            onChange={toggleAll}
+          />
+          全选本月记录
+        </label>
+        {selectedIds.size > 0 && (
+          <button
+            type="button"
+            disabled={deletingSelected}
+            onClick={deleteSelected}
+            className="rounded border border-red-200 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+          >
+            {deletingSelected ? '删除中…' : `删除已选 (${selectedIds.size})`}
+          </button>
+        )}
+      </div>
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[760px] border-collapse text-sm">
         <thead>
           <tr>
+            <th className="w-10 border-b border-[var(--border)] p-1.5 pb-2 text-center text-xs font-medium text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={sorted.length > 0 && selectedIds.size === sorted.length}
+                onChange={toggleAll}
+                aria-label="全选本月记录"
+              />
+            </th>
             <th className="border-b border-[var(--border)] p-1.5 pb-2 text-left text-xs font-medium text-[var(--text-secondary)]">
               Date
             </th>
@@ -214,7 +271,10 @@ export default function TransactionList({
             }
 
             return (
-              <tr key={tx.id}>
+              <tr key={tx.id} className={selectedIds.has(tx.id) ? 'bg-red-50/50 dark:bg-red-950/20' : ''}>
+                <td className="border-b border-[var(--border)] p-1.5 text-center">
+                  <input type="checkbox" checked={selectedIds.has(tx.id)} onChange={() => toggleSelected(tx.id)} />
+                </td>
                 <td className="border-b border-[var(--border)] p-1.5 text-[var(--text-secondary)]">
                   {tx.date}
                 </td>
@@ -404,9 +464,12 @@ export default function TransactionList({
           }
 
           return (
-            <div key={tx.id} className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] p-3">
+            <div key={tx.id} className={`rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] p-3 ${selectedIds.has(tx.id) ? 'ring-1 ring-red-300' : ''}`}>
               <div className="mb-2 flex items-start justify-between gap-2">
-                <div className="text-sm font-medium">{tx.desc}</div>
+                <label className="flex items-start gap-2 text-sm font-medium">
+                  <input type="checkbox" checked={selectedIds.has(tx.id)} onChange={() => toggleSelected(tx.id)} />
+                  {tx.desc}
+                </label>
                 <div
                   className={`text-sm font-semibold ${
                     tx.amt > 150

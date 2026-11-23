@@ -6,7 +6,7 @@
   "scripts": {
     "build": "prisma generate && next build",
     "build:cf": "opennextjs-cloudflare build",
-    "dev": "prisma generate && next dev",
+    "dev": "node --dns-result-order=ipv4first node_modules/next/dist/bin/next dev",
     "start": "next start",
     "lint": "next lint",
     "postinstall": "prisma generate",
