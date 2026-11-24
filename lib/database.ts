@@ -30,6 +30,7 @@ export const loadTransactions = async (): Promise<Transaction[]> => {
     const response = await fetch('/api/transactions', fetchOpts)
     const data = await response.json()
     if (!response.ok || !Array.isArray(data)) {
+      console.error('Error loading transactions:', data?.error ?? response.statusText)
       return []
     }
 

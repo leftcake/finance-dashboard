@@ -23,6 +23,8 @@ model User {
   goals         Goal[]
   accounts      Account[]
   sessions      Session[]
+  budgets       Budget[]
+  recurringExpenses RecurringExpense[]
 }
 
 model Transaction {
@@ -36,12 +38,15 @@ model Transaction {
   isInvestment   Boolean  @default(false)
   goalId         String?
   goal           Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  recurringExpenseId String?
+  recurringExpense RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([userId])
   @@index([date])
   @@index([goalId])
+  @@index([recurringExpenseId])
 }
 
 model Goal {
@@ -93,6 +98,36 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+model Budget {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month     String
+  category  Category
+  amount    Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, month, category])
+  @@index([userId, month])
+}
+
+model RecurringExpense {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  amount    Float
+  category  Category @default(expense)
+  day       Int      @default(1)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  transactions Transaction[]
+
+  @@index([userId, active])
 }
 
 enum Category {

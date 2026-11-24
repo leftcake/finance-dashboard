@@ -4,6 +4,15 @@ import { getSessionUserIdFromCookies, unauthorized } from '@/lib/session'
 
 type TxCategory = 'income' | 'expense' | 'savings'
 
+async function resolveRecurringExpenseId(userId: string, description: string, category: TxCategory) {
+  if (category !== 'expense') return null
+  const item = await prisma.recurringExpense.findFirst({
+    where: { userId, category: 'expense', name: { equals: description.trim() } },
+    select: { id: true },
+  })
+  return item?.id ?? null
+}
+
 async function resolveGoalIdForSavings(
   userId: string,
   category: TxCategory,
@@ -40,6 +49,18 @@ export async function GET() {
 
     const transactions = await prisma.transaction.findMany({
       where: { userId },
+      select: {
+        id: true,
+        userId: true,
+        date: true,
+        description: true,
+        category: true,
+        amount: true,
+        isInvestment: true,
+        goalId: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
     })
 
@@ -58,7 +79,7 @@ export async function POST(request: Request) {
       return unauthorized()
     }
 
-    const { date, desc, cat, amt, isInvestment, goalId } = await request.json()
+    const { date, desc, cat, amt, isInvestment, goalId, recurringExpenseId } = await request.json()
 
     if (!date || !desc || !cat || amt === undefined || amt === null) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -82,6 +103,7 @@ export async function POST(request: Request) {
         amount: amt,
         isInvestment: Boolean(isInvestment),
         goalId: resolvedGoalId,
+        recurringExpenseId: recurringExpenseId ?? await resolveRecurringExpenseId(userId, desc, category),
       } as Parameters<typeof prisma.transaction.create>[0]['data'],
     })
 
@@ -100,7 +122,7 @@ export async function PUT(request: Request) {
       return unauthorized()
     }
 
-    const { id, date, desc, cat, amt, isInvestment, goalId } = await request.json()
+    const { id, date, desc, cat, amt, isInvestment, goalId, recurringExpenseId } = await request.json()
 
     if (!id || !date || !desc || !cat || amt === undefined || amt === null) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -133,6 +155,7 @@ export async function PUT(request: Request) {
         amount: amt,
         isInvestment: Boolean(isInvestment),
         goalId: category === 'savings' ? resolvedGoalId : null,
+        recurringExpenseId: recurringExpenseId ?? await resolveRecurringExpenseId(userId, desc, category),
       } as Parameters<typeof prisma.transaction.update>[0]['data'],
     })
 

@@ -23,12 +23,6 @@ if (!process.env.DATABASE_URL) {
   process.exit(1)
 }
 
-// Neon migrations need a session connection. Use the direct endpoint for
-// schema operations while keeping the pooled endpoint for the app runtime.
-if (['migrate', 'db'].includes(process.argv[2])) {
-  process.env.DATABASE_URL = process.env.DATABASE_URL.replace('-pooler.', '.')
-}
-
 const prismaCommand = process.platform === 'win32'
   ? path.join(root, 'node_modules', '.bin', 'prisma.cmd')
   : path.join(root, 'node_modules', '.bin', 'prisma')

@@ -9,6 +9,7 @@ import TopToast from '@/components/TopToast';
 import TransactionList from '@/components/TransactionList';
 import Goals from '@/components/Goals';
 import ShortcutSetup from '@/components/ShortcutSetup';
+import BudgetRecurring from '@/components/BudgetRecurring';
 import { Transaction, Goal, type TransactionSaveInput } from '@/lib/types';
 import { logoutSession } from '@/lib/auth';
 import {
@@ -218,7 +219,29 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
   return (
     <>
       <TopToast message={addTransactionToast} />
-      <div className="container-custom">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-[var(--border)] bg-[var(--bg-primary)] px-4 py-6 md:flex">
+        <div className="mb-8 px-3">
+          <div className="text-base font-semibold text-[var(--text-primary)]">Finance Dashboard</div>
+          <div className="mt-1 text-xs text-[var(--text-secondary)]">Personal finance</div>
+        </div>
+        <nav className="flex flex-1 flex-col gap-1 text-sm">
+          <a href="#top" className="rounded-lg px-3 py-2.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]">总览</a>
+          <a href="#history" className="rounded-lg px-3 py-2.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]">Transaction History</a>
+          <a href="#budget" className="rounded-lg px-3 py-2.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]">Budget</a>
+          <a href="#recurring" className="rounded-lg px-3 py-2.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]">Fixed monthly expenses</a>
+        </nav>
+        <div className="border-t border-[var(--border)] px-3 pt-4 text-xs text-[var(--text-secondary)]">
+          {user.username || user.email.split('@')[0]}
+        </div>
+      </aside>
+      <div className="container-custom pb-24 md:ml-60 md:max-w-none md:px-8 md:pb-12 lg:px-12">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-[var(--border)] bg-[var(--bg-primary)]/95 px-2 py-2 text-xs backdrop-blur md:hidden">
+        <a href="#top" className="px-3 py-1.5 text-[var(--text-secondary)]">总览</a>
+        <a href="#history" className="px-3 py-1.5 text-[var(--text-secondary)]">记录</a>
+        <a href="#budget" className="px-3 py-1.5 text-[var(--text-secondary)]">预算</a>
+        <a href="#recurring" className="px-3 py-1.5 text-[var(--text-secondary)]">固定开销</a>
+      </nav>
+      <div id="top">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-medium">Finance Dashboard</h1>
@@ -265,8 +288,9 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
       <TransactionForm goals={goals} onAdd={handleAddTransaction} />
       <ShortcutSetup />
       <Metrics {...metrics} accumulatedBalance={accumulatedBalance} />
+      <BudgetRecurring month={selectedMonth} expense={metrics.expense} savings={metrics.savings} />
 
-      <div className="card mb-6">
+      <div id="history" className="card mb-6">
         <div className="mb-3 text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
           Transaction history
         </div>
@@ -288,6 +312,7 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
         breakdownDataInvestment={breakdownDataInvestment}
         viewingMonthLabel={viewingMonthLabel}
       />
+      </div>
     </div>
     </>
   );

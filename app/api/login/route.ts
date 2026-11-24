@@ -19,7 +19,10 @@ async function findUserWithRetry(email: string) {
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      return await prisma.user.findUnique({ where: { email } })
+      return await prisma.user.findUnique({
+        where: { email },
+        select: { id: true, email: true, password: true, username: true, name: true },
+      })
     } catch (error) {
       lastError = error
       if (!isDatabaseConnectionError(error) || attempt === 1) throw error
