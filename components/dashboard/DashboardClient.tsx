@@ -193,6 +193,40 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
     await handleDeleteTransactions(filteredTransactions.map((transaction) => transaction.id));
   };
 
+  const handleExportCurrentMonth = () => {
+    if (!selectedMonth || filteredTransactions.length === 0) {
+      alert('当前月份没有可导出的记账。');
+      return;
+    }
+
+    const headers = ['日期', '说明', '分类', '金额', '投资', '记录时间'];
+    const categoryLabels: Record<string, string> = {
+      income: '收入',
+      expense: '支出',
+      savings: '储蓄',
+    };
+    const escapeCsv = (value: string | number) => {
+      const text = String(value).replace(/"/g, '""');
+      return /[",\n]/.test(text) ? `"${text}"` : text;
+    };
+    const rows = filteredTransactions.map((transaction) => [
+      transaction.date,
+      transaction.desc,
+      categoryLabels[transaction.cat] ?? transaction.cat,
+      transaction.amt.toFixed(2),
+      transaction.isInvestment ? '是' : '否',
+      transaction.createdAt,
+    ]);
+    const csv = '\uFEFF' + [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `finance-${selectedMonth}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleAddGoal = async (name: string, target: number) => {
     const newGoal = await addGoal(name, target);
     if (newGoal) {
@@ -291,8 +325,18 @@ export default function DashboardClient({ user }: { user: DashboardUser }) {
       <BudgetRecurring month={selectedMonth} expense={metrics.expense} savings={metrics.savings} />
 
       <div id="history" className="card mb-6">
-        <div className="mb-3 text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
-          Transaction history
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+            Transaction history
+          </div>
+          <button
+            type="button"
+            onClick={handleExportCurrentMonth}
+            disabled={filteredTransactions.length === 0}
+            className="rounded-md border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-tertiary)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            导出本月 CSV
+          </button>
         </div>
         <TransactionList
           transactions={filteredTransactions}
