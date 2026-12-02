@@ -40,6 +40,7 @@ model Transaction {
   goal           Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
   recurringExpenseId String?
   recurringExpense RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+  recurringMonth String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -47,6 +48,7 @@ model Transaction {
   @@index([date])
   @@index([goalId])
   @@index([recurringExpenseId])
+  @@unique([recurringExpenseId, recurringMonth])
 }
 
 model Goal {

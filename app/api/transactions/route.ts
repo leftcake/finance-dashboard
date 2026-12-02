@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSessionUserIdFromCookies, unauthorized } from '@/lib/session'
+import { syncRecurringExpensesForUser } from '@/lib/recurring-sync'
 
 type TxCategory = 'income' | 'expense' | 'savings'
 
@@ -46,6 +47,8 @@ export async function GET() {
     if (!userId) {
       return unauthorized()
     }
+
+    await syncRecurringExpensesForUser(userId)
 
     const transactions = await prisma.transaction.findMany({
       where: { userId },
